@@ -11,15 +11,15 @@ async function sealEntry(publicKey,data){
 ;
 (()=>{
 'use strict';
-const conf={"salt":"gDzed7HK4r8HME0LO2ah0g==","file":"bundle-39971b6605b50a608609e3ba.bin","publicKey":"MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAxDgqExrZTh82xpND7Znzjn3q7CHwxnjlIFjUFRlRtA6q7WVAmSmt6vm8dHT6AxNMx3CnKCDy+UDACzoC1mywnJSuZA7eumTtUYDwwU/c6cvlPuq9fFlh/tPImWAutYjv1ZDoL4adpC0N+LjJJgFCXGPyLkXplxJ/TYAakRk1tFGo/yEFTvWl+N+2nR964ANaId7m2Bfn30JZ3o3kmawsOfE0xC/XBnJ3I9CB7/CQ7Fo/VkVbg++h2DtiahGn81IHshMMuOtcLFY+hNRwpLzECGg2NG1CShtFBBMqr/pmGjZAxqPYjSN8t5lDOJHhCfDaKc/E//Ihuo+PIwJDx+OkK3pupCEHaUO6btX1icrhL3So3r9QqWhJDe0+tO8WrzMnbSUKVLCxd6lN30ybijq5MzWZS8cNrWC0aSFJ92H3UvceA+iXxMFZN6Xa5A92uXHcvF+EZF9E2B2RmpX6S0Fu9PmRz4FRVFF2k5ZcStswQGDXaXN9RfM2bEE8EtUvq2PhAgMBAAE=","relays":["https://nest-8a42db622cf455.pages.dev","https://drop.nest-8a42db622cf455.workers.dev"]},q=id=>document.getElementById(id),utf=new TextEncoder(),decode=b=>new TextDecoder().decode(b);
+const conf={"salt":"rAwtpR5fO4wK7BYW4YJ+sw==","previousSalt":"gDzed7HK4r8HME0LO2ah0g==","file":"bundle-92d1afa6c66b4556099898c2.bin","publicKey":"MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAxDgqExrZTh82xpND7Znzjn3q7CHwxnjlIFjUFRlRtA6q7WVAmSmt6vm8dHT6AxNMx3CnKCDy+UDACzoC1mywnJSuZA7eumTtUYDwwU/c6cvlPuq9fFlh/tPImWAutYjv1ZDoL4adpC0N+LjJJgFCXGPyLkXplxJ/TYAakRk1tFGo/yEFTvWl+N+2nR964ANaId7m2Bfn30JZ3o3kmawsOfE0xC/XBnJ3I9CB7/CQ7Fo/VkVbg++h2DtiahGn81IHshMMuOtcLFY+hNRwpLzECGg2NG1CShtFBBMqr/pmGjZAxqPYjSN8t5lDOJHhCfDaKc/E//Ihuo+PIwJDx+OkK3pupCEHaUO6btX1icrhL3So3r9QqWhJDe0+tO8WrzMnbSUKVLCxd6lN30ybijq5MzWZS8cNrWC0aSFJ92H3UvceA+iXxMFZN6Xa5A92uXHcvF+EZF9E2B2RmpX6S0Fu9PmRz4FRVFF2k5ZcStswQGDXaXN9RfM2bEE8EtUvq2PhAgMBAAE=","relays":["https://nest-8a42db622cf455.pages.dev","https://drop.nest-8a42db622cf455.workers.dev"]},q=id=>document.getElementById(id),utf=new TextEncoder(),decode=b=>new TextDecoder().decode(b);
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 const storage='nest-'+location.pathname.replace(/index\.html$/,'');
 const status=s=>{q('status').textContent=s};
 const random=n=>crypto.getRandomValues(new Uint8Array(n));
-async function derive(pass){
+async function derive(pass,salt=conf.salt){
   const material=await crypto.subtle.importKey('raw',utf.encode(pass),'PBKDF2',false,['deriveKey']);
-  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes(conf.salt),iterations:600000},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes(salt),iterations:600000},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
 async function decrypt(key,data,context){
   const buf=new Uint8Array(data);
@@ -59,11 +59,36 @@ async function load(key,remember){
   status('正在打开地图和房源…');
   const {data,tiles}=pack;
   const unseal=async id=>decrypt(key,await request('assets/'+id+'.bin'),id);
-  const storageKey=storage+'-prefs';
+  const legacyKey=storage+'-prefs',storageKey=legacyKey+'-'+conf.salt;
+  let migrated=false;
   data.prefs={};
   try{
     const raw=localStorage.getItem(storageKey);
     if(raw)data.prefs=JSON.parse(decode(await decrypt(key,bytes(raw),'preferences')));
+    else if(conf.previousSalt){
+      const prior=localStorage.getItem(legacyKey+'-'+conf.previousSalt)||localStorage.getItem(legacyKey);
+      if(prior){
+        const readOld=async oldKey=>JSON.parse(decode(await decrypt(oldKey,bytes(prior),'preferences')));
+        try{data.prefs=await readOld(await storeKey('get'))}
+        catch{
+          const form=q('migrate');
+          form.hidden=false;q('unlock').hidden=true;
+          status('这台设备上有旧版收藏和备注。可输入原地图密码迁移，或跳过并保留原记录。');
+          data.prefs=await new Promise(resolve=>{
+            form.onsubmit=async e=>{
+              e.preventDefault();
+              const old=await derive(q('oldPass').value.trim(),conf.previousSalt);
+              q('oldPass').value='';
+              try{resolve(await readOld(old))}catch{status('原密码不正确，请重试或跳过。')}
+            };
+            q('skipMigration').onclick=()=>resolve(null);
+          });
+          form.hidden=true;q('unlock').hidden=false;status('正在打开地图和房源…');
+        }
+        migrated=data.prefs!==null;
+        data.prefs??={};
+      }
+    }
   }catch{status('本机记录读取失败。')}
   const blobs=new Map();
   async function image(id){
@@ -78,7 +103,6 @@ async function load(key,remember){
     gallery.set(h.id,h.images);
     h.images=h.images.length?[await image(h.images[0])]:[];
   }));
-  if(remember)await storeKey('put',key).catch(()=>{});
   window.nestWeb={
     data,submit,
     async photos(h){return Promise.all(gallery.get(h.id).map(image))},
@@ -95,6 +119,8 @@ async function load(key,remember){
       return fetch('https://tiles.openfreemap.org/planet/latest/'+path.slice(7),{referrerPolicy:'no-referrer'});
     }
   };
+  if(migrated)await window.nestWeb.save(data.prefs);
+  if(remember)await storeKey('put',key).catch(()=>{});
   const style=document.createElement('style');style.textContent=pack.css;document.head.append(style);
   document.title=pack.title;
   document.body.classList.add('online');
@@ -194,6 +220,11 @@ q('shareForm').onsubmit=async e=>{
 };
 if(location.hash==='#submit'){submit()}
 else if(!location.search.includes('lock=1')){
-  storeKey('get').then(key=>{if(key)return enter(key,false)}).catch(()=>{});
+  storeKey('get').then(async key=>{
+    if(key){
+      await enter(key,false);
+      if(q('gate')&&q('status').textContent.startsWith('密码不正确'))status('访问密码已更新，请输入新密码。');
+    }
+  }).catch(()=>{});
 }else history.replaceState(null,'',location.pathname);
 })();

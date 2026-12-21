@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org https://nest-8a42db622cf455.pages.dev https://drop.nest-8a42db622cf455.workers.dev; frame-src 'none'">
 <title>寻巢 · Nest</title>
 <link rel="stylesheet" href="ui.css?v=2498e4250c450777">
-<script defer src="unlock.js?v=979b21dfb19e50d9"></script>
+<script defer src="unlock.js?v=bfe1e1207f464589"></script>
 </head><body>
 <div id="gate">
   <div class="lockcard">
@@ -19,6 +19,12 @@
       <input type="password" autocomplete="current-password" id="password" required placeholder="请输入密码">
       <label class="remember"><input type="checkbox" id="remember"> 在这台设备上记住我</label>
       <button class="primary" id="open" type="submit">打开地图</button>
+    </form>
+    <form id="migrate" hidden>
+      <label for="oldPass">原地图密码（仅用于迁移本机记录）</label>
+      <input type="password" autocomplete="off" id="oldPass" required>
+      <button type="submit" class="primary">迁移收藏和备注</button>
+      <button type="button" id="skipMigration" class="standalone">跳过并打开地图</button>
     </form>
     <p id="status" role="status" aria-live="polite"></p>
     <button id="sendOnly" class="standalone">只想分享房源？直接提交</button>
