@@ -4,10 +4,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org https://nest-8a42db622cf455.pages.dev https://drop.nest-8a42db622cf455.workers.dev; frame-src 'none'">
 <title>寻巢 · Nest</title>
-<link rel="stylesheet" href="ui.css">
-<script defer src="unlock.js?v=50ce200d88709b70"></script>
+<link rel="stylesheet" href="ui.css?v=2498e4250c450777">
+<script defer src="unlock.js?v=f36a6a50f66d56f6"></script>
 </head><body>
 <div id="gate">
   <div class="lockcard">
@@ -29,6 +29,7 @@
     <button type="button" id="cancelShare" aria-label="关闭提交窗口">×</button>
     <h2 id="submissionTitle">提交房源</h2>
     <p id="intro"></p>
+    <div id="draftFields">
     <div id="newFields">
       <label for="sharedLink">小红书链接或分享文本</label>
       <textarea id="sharedLink" rows="3" maxlength="2400" placeholder="粘贴小红书的分享内容"></textarea>
@@ -37,10 +38,11 @@
     </div>
     <label id="thoughtLabel" for="thought">看房想法（选填）</label>
     <textarea id="thought" rows="3" maxlength="1000" placeholder="喜欢的地方、想确认的问题…"></textarea>
-    <p class="hint">内容会在本机加密。GitHub 会公开你的账号、提交时间和密文。请保留生成的正文，勿在公开评论中填写私人信息。</p>
-    <button class="primary" type="submit" id="prepare">加密并预览</button>
+    <p class="hint">内容在本机加密后发送到 Cloudflare。整理房源时，只有密文会同步到公开收集箱。</p>
+    <button class="primary" type="submit" id="prepare">提交房源</button>
+    </div>
     <p role="status" id="shareStatus"></p>
-    <a id="sendIssue" target="_blank" rel="noopener noreferrer" hidden>去 GitHub 确认发布</a>
+    <button type="button" class="primary" hidden id="shareDone">完成</button>
     <button type="button" hidden id="copyIssue">复制密文</button>
   </form>
 </dialog>

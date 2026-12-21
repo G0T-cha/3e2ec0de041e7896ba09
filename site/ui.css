@@ -17,6 +17,9 @@
 #submission .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}#submission .pair>div{min-width:0}
 #submission .hint{font-size:13px;margin:14px 0}
 #submission [hidden]{display:none!important}
+#submission button:disabled{opacity:.65;cursor:wait}
+#submission #shareStatus:empty{display:none}
+#submission #shareStatus.success{color:#126c56;margin:16px 0 22px;font-size:15px}
 #addListing,#lockNow,.share-row button{font-size:14px;border-radius:9px;padding:9px 12px;white-space:nowrap}
 #addListing{background:#126c56;color:white}#lockNow,.share-row button{color:#126c56;background:#edf5f1}
 .share-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}

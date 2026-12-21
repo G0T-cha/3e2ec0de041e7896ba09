@@ -11,7 +11,7 @@ async function sealEntry(publicKey,data){
 ;
 (()=>{
 'use strict';
-const conf={"salt":"gDzed7HK4r8HME0LO2ah0g==","file":"bundle-f238d16125d91ca58e07c3e5.bin","publicKey":"MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAxDgqExrZTh82xpND7Znzjn3q7CHwxnjlIFjUFRlRtA6q7WVAmSmt6vm8dHT6AxNMx3CnKCDy+UDACzoC1mywnJSuZA7eumTtUYDwwU/c6cvlPuq9fFlh/tPImWAutYjv1ZDoL4adpC0N+LjJJgFCXGPyLkXplxJ/TYAakRk1tFGo/yEFTvWl+N+2nR964ANaId7m2Bfn30JZ3o3kmawsOfE0xC/XBnJ3I9CB7/CQ7Fo/VkVbg++h2DtiahGn81IHshMMuOtcLFY+hNRwpLzECGg2NG1CShtFBBMqr/pmGjZAxqPYjSN8t5lDOJHhCfDaKc/E//Ihuo+PIwJDx+OkK3pupCEHaUO6btX1icrhL3So3r9QqWhJDe0+tO8WrzMnbSUKVLCxd6lN30ybijq5MzWZS8cNrWC0aSFJ92H3UvceA+iXxMFZN6Xa5A92uXHcvF+EZF9E2B2RmpX6S0Fu9PmRz4FRVFF2k5ZcStswQGDXaXN9RfM2bEE8EtUvq2PhAgMBAAE=","inbox":"https://github.com/G0T-cha/House-Inbox"},q=id=>document.getElementById(id),utf=new TextEncoder(),decode=b=>new TextDecoder().decode(b);
+const conf={"salt":"gDzed7HK4r8HME0LO2ah0g==","file":"bundle-f238d16125d91ca58e07c3e5.bin","publicKey":"MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAxDgqExrZTh82xpND7Znzjn3q7CHwxnjlIFjUFRlRtA6q7WVAmSmt6vm8dHT6AxNMx3CnKCDy+UDACzoC1mywnJSuZA7eumTtUYDwwU/c6cvlPuq9fFlh/tPImWAutYjv1ZDoL4adpC0N+LjJJgFCXGPyLkXplxJ/TYAakRk1tFGo/yEFTvWl+N+2nR964ANaId7m2Bfn30JZ3o3kmawsOfE0xC/XBnJ3I9CB7/CQ7Fo/VkVbg++h2DtiahGn81IHshMMuOtcLFY+hNRwpLzECGg2NG1CShtFBBMqr/pmGjZAxqPYjSN8t5lDOJHhCfDaKc/E//Ihuo+PIwJDx+OkK3pupCEHaUO6btX1icrhL3So3r9QqWhJDe0+tO8WrzMnbSUKVLCxd6lN30ybijq5MzWZS8cNrWC0aSFJ92H3UvceA+iXxMFZN6Xa5A92uXHcvF+EZF9E2B2RmpX6S0Fu9PmRz4FRVFF2k5ZcStswQGDXaXN9RfM2bEE8EtUvq2PhAgMBAAE=","relays":["https://nest-8a42db622cf455.pages.dev","https://drop.nest-8a42db622cf455.workers.dev"]},q=id=>document.getElementById(id),utf=new TextEncoder(),decode=b=>new TextDecoder().decode(b);
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 const storage='nest-'+location.pathname.replace(/index\.html$/,'');
@@ -122,40 +122,75 @@ q('unlock').onsubmit=async e=>{
   q('password').value='';
   await enter(key,q('remember').checked);
 };
-let commentFor=null;
+let commentFor=null,sealed='',busy=false;
+const fields=()=>[q('sharedLink'),q('quote'),q('placeName'),q('thought'),q('prepare'),q('cancelShare')];
 function resetDraft(){
-  q('sendIssue').hidden=true;q('sendIssue').removeAttribute('href');
-  q('copyIssue').hidden=true;q('prepare').hidden=false;q('shareStatus').textContent='';
+  sealed='';
+  q('draftFields').hidden=false;q('shareDone').hidden=true;q('copyIssue').hidden=true;
+  q('shareStatus').textContent='';q('shareStatus').className='';
+  q('prepare').textContent=commentFor?'提交留言':'提交房源';
 }
 function submit(id,name){
+  if(q('submission').open)return;
   commentFor=id||null;q('shareForm').reset();resetDraft();
   q('submissionTitle').textContent=id?'给这套留言':'提交房源';
-  q('intro').textContent=id?name+' · '+id:'不用输入地图密码。最后一步需登录 GitHub。';
+  q('intro').textContent=id?name+' · '+id:'无需登录，粘贴小红书分享内容即可。';
   q('newFields').hidden=!!id;q('sharedLink').required=!id;
   q('thoughtLabel').textContent=id?'留言':'看房想法（选填）';q('thought').required=!!id;
   q('submission').showModal();
 }
 q('sendOnly').onclick=()=>submit();
-q('cancelShare').onclick=()=>q('submission').close();
+q('cancelShare').onclick=q('shareDone').onclick=()=>q('submission').close();
+q('submission').oncancel=e=>{if(busy)e.preventDefault()};
+q('submission').onclose=()=>{
+  if(location.hash==='#submit')history.replaceState(null,'',location.pathname+location.search);
+  q('shareForm').reset();sealed='';
+};
+addEventListener('hashchange',()=>{if(location.hash==='#submit')submit()});
 q('shareForm').oninput=resetDraft;
+q('copyIssue').onclick=async()=>{
+  try{await navigator.clipboard.writeText(sealed);q('shareStatus').textContent='已复制密文，可通过聊天发给收集人。'}
+  catch{q('shareStatus').textContent='无法复制，请检查网络后重试。'}
+};
+async function sendSealed(body){
+  for(const origin of conf.relays){
+    const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),9500);
+    try{
+      const r=await fetch(origin+'/submit',{method:'POST',body,credentials:'omit',redirect:'error',signal:abort.signal,referrerPolicy:'no-referrer'});
+      if(r.status===429)return '操作频繁，请稍后再试。';
+      if(r.status===413)return '内容过长，请精简后再试。';
+      if(r.ok){
+        const result=await r.json();
+        if(result.ok&&/^[0-9a-f]{10}$/.test(result.receipt))return result;
+      }
+    }catch{}finally{clearTimeout(timer)}
+  }
+  return '暂时无法确认是否送达。内容已保留，请重试或复制密文发给收集人。';
+}
 q('shareForm').onsubmit=async e=>{
   e.preventDefault();
+  if(busy||q('draftFields').hidden)return;
   const raw=q('sharedLink').value.trim(),note=q('thought').value.trim();
   if(!commentFor&&!/(?:^|[\s/])(?:[\w-]+\.)*(?:xiaohongshu\.com|xhslink\.com|rednote\.com)\//i.test(raw)){
     q('shareStatus').textContent='请粘贴包含小红书链接的分享文本。';return;
   }
   if(commentFor&&!note){q('shareStatus').textContent='请先填写留言。';return}
   const data=commentFor?{listing:commentFor,note}:{share:raw,rent:q('quote').value.trim(),place:q('placeName').value.trim(),note};
+  busy=true;fields().forEach(el=>el.disabled=true);
+  q('prepare').textContent='正在提交…';q('copyIssue').hidden=true;q('shareStatus').textContent='';
   try{
-    const body=await sealEntry(conf.publicKey,data);
-    const url=new URL(conf.inbox+'/issues/new');
-    url.searchParams.set('title',commentFor?'房源留言':'新房源');
-    const text='NEST1.'+body;
-    if(text.length<6300)url.searchParams.set('body',text);
-    q('shareStatus').textContent=text.length<6300?'已加密。请在 GitHub 页面点击 Create 或 Submit new issue 完成提交。':'内容较长，请复制密文后粘贴到 GitHub 的正文框并发布。';
-    q('sendIssue').href=url.href;q('sendIssue').hidden=false;q('copyIssue').hidden=false;q('prepare').hidden=true;
-    q('copyIssue').onclick=async()=>{try{await navigator.clipboard.writeText(text);q('shareStatus').textContent='已复制密文。请粘贴到 GitHub 正文并发布。'}catch{q('shareStatus').textContent='无法复制，请缩短分享内容后重试。'}};
-  }catch{q('shareStatus').textContent='加密失败，未发送内容，请在支持 HTTPS 的浏览器中重试。'}
+    if(!sealed)sealed='NEST1.'+await sealEntry(conf.publicKey,data);
+    const result=await sendSealed(sealed);
+    if(typeof result==='string'){
+      q('shareStatus').textContent=result;q('copyIssue').hidden=false;return;
+    }
+    q('submissionTitle').textContent=commentFor?'留言已送达':'房源已提交';
+    q('intro').textContent='收集人整理后会更新地图。';
+    q('shareStatus').textContent='提交成功 · 回执 '+result.receipt;
+    q('shareStatus').className='success';q('draftFields').hidden=true;
+    q('shareDone').hidden=false;q('shareDone').focus();
+  }catch{q('shareStatus').textContent='未能加密，请使用支持 HTTPS 的浏览器重试。'}
+  finally{busy=false;fields().forEach(el=>el.disabled=false);q('prepare').textContent='重新提交'}
 };
 if(location.hash==='#submit'){submit()}
 else if(!location.search.includes('lock=1')){
