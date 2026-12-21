@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org; frame-src 'none'">
+<title>寻巢 · Nest</title>
+<link rel="stylesheet" href="ui.css">
+<script defer src="unlock.js?v=50ce200d88709b70"></script>
+</head><body>
+<div id="gate">
+  <div class="lockcard">
+    <svg class="brandmark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#126c56"/><path d="M9 18 20 8 31 18V30H23V22H17V30H9Z" stroke="white" stroke-width="2.4" fill="none" stroke-linejoin="round"/></svg>
+    <h1>寻巢 <span>Nest</span></h1>
+    <p>输入访问密码，查看我们收藏的房源。</p>
+    <form id="unlock">
+      <label for="password">访问密码</label>
+      <input type="password" autocomplete="current-password" id="password" required placeholder="请输入密码">
+      <label class="remember"><input type="checkbox" id="remember"> 在这台设备上记住我</label>
+      <button class="primary" id="open" type="submit">打开地图</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <button id="sendOnly" class="standalone">只想分享房源？直接提交</button>
+  </div>
+</div>
+<dialog id="submission" aria-labelledby="submissionTitle">
+  <form id="shareForm">
+    <button type="button" id="cancelShare" aria-label="关闭提交窗口">×</button>
+    <h2 id="submissionTitle">提交房源</h2>
+    <p id="intro"></p>
+    <div id="newFields">
+      <label for="sharedLink">小红书链接或分享文本</label>
+      <textarea id="sharedLink" rows="3" maxlength="2400" placeholder="粘贴小红书的分享内容"></textarea>
+      <div class="pair"><div><label for="quote">月租（选填）</label><input id="quote" maxlength="30" placeholder="例如 6500 或 9000+"></div>
+      <div><label for="placeName">小区（选填）</label><input maxlength="72" id="placeName" placeholder="小区名称"></div></div>
+    </div>
+    <label id="thoughtLabel" for="thought">看房想法（选填）</label>
+    <textarea id="thought" rows="3" maxlength="1000" placeholder="喜欢的地方、想确认的问题…"></textarea>
+    <p class="hint">内容会在本机加密。GitHub 会公开你的账号、提交时间和密文。请保留生成的正文，勿在公开评论中填写私人信息。</p>
+    <button class="primary" type="submit" id="prepare">加密并预览</button>
+    <p role="status" id="shareStatus"></p>
+    <a id="sendIssue" target="_blank" rel="noopener noreferrer" hidden>去 GitHub 确认发布</a>
+    <button type="button" hidden id="copyIssue">复制密文</button>
+  </form>
+</dialog>
+</body></html>
